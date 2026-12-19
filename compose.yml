@@ -1,0 +1,12 @@
+services:
+  astroneer:
+    image: ghcr.io/birdhimself/astroneer-server:latest
+    container_name: astroneer
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    mem_limit: 6g
+    ports:
+      - "7777:7777/udp"
+    volumes:
+      - ./saved:/astrotux/AstroneerServer/Astro/Saved
