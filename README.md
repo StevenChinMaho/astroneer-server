@@ -21,6 +21,8 @@
 
 **停止或重啟前一定要先手動存檔。** 原因見[存檔與停止](#存檔與停止)。
 
+完整的主控台指令與操作流程見 [COMMANDS.md](COMMANDS.md)。
+
 ## 需求
 
 - Docker 與 Docker Compose
