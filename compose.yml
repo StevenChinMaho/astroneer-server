@@ -10,3 +10,23 @@ services:
       - "7777:7777/udp"
     volumes:
       - ./saved:/astrotux/AstroneerServer/Astro/Saved
+
+  backup:
+    image: alpine:3
+    container_name: astroneer-backup
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    network_mode: none
+    read_only: true
+    mem_limit: 64m
+    environment:
+      TZ: CST-8              # UTC+8
+      INTERVAL: 1800         # 每 30 分鐘檢查一次（秒）
+      KEEP_ALL_DAYS: 2       # 2 天內每份都留
+      KEEP_DAILY_DAYS: 14    # 14 天內每天留最後一份
+    volumes:
+      - ./saved:/saved:ro
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    command: ["sh", "/backup.sh"]

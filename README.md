@@ -35,6 +35,8 @@
 |---|---|
 | `compose.yml` | 容器設定 |
 | `AstroServerSettings.example.ini` | 伺服器設定範本 |
+| `backup.sh` | 自動備份腳本 |
+| `backups/` | 自動備份，不進版控 |
 | `saved/` | 存檔與實際設定，不進版控 |
 | `COMMANDS.md` | 主控台指令與操作流程 |
 | `LOGIN_SPAWN.md` | 登入後出現在太空站的原因與處理 |
@@ -109,6 +111,46 @@ docker compose logs -f
 4. 執行 `docker compose stop`
 
 ## 備份與還原
+
+### 自動備份
+
+`compose.yml` 裡的 `backup` 服務每 30 分鐘把使用中的存檔和 `AstroServerSettings.ini` 備份到 `backups/<日期_時間>/`，不需要停止伺服器。內容沒有變動就略過。
+
+第一次使用前先建立資料夾，再啟動：
+
+```bash
+mkdir -p -m 700 backups
+docker compose up -d backup
+```
+
+資料夾擁有者要是 UID 1000，不同的話請改 `compose.yml` 的 `user:`。
+
+| 設定 | 預設 | 說明 |
+|---|---|---|
+| `INTERVAL` | 1800 | 檢查間隔，單位為秒 |
+| `KEEP_ALL_DAYS` | 2 | 這幾天內每份都保留 |
+| `KEEP_DAILY_DAYS` | 14 | 這幾天內每天保留最後一份，更舊的刪除 |
+
+改完 `compose.yml` 後執行 `docker compose up -d backup`。
+
+```bash
+docker compose logs backup                         # 看備份紀錄
+docker compose exec backup sh /backup.sh once      # 立即備份一次
+```
+
+備份和存檔在同一顆硬碟上，硬碟故障時救不回來。`backups/` 裡有伺服器密碼，不要 commit。
+
+還原其中一份，把 `<時間>` 換成資料夾名稱：
+
+```bash
+docker compose stop
+sudo cp backups/<時間>/*.savegame saved/SaveGames/
+docker compose start
+```
+
+伺服器會載入設定檔裡 `ActiveSaveFileDescriptiveName` 指定的存檔。還原前先把 `saved/SaveGames/` 裡同名的舊檔移到別處，避免同一個名稱有兩個檔案。
+
+### 手動備份
 
 備份前先照上一節存檔並停止：
 

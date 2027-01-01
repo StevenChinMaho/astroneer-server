@@ -3,3 +3,4 @@ saved.bak-*/
 saved.old-*/
 launcher.toml
 .env
+backups/
