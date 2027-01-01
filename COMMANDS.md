@@ -2,7 +2,7 @@
 
 Astroneer 伺服器主控台指令與日常操作的完整說明。架設方式見 [README](README.md)。
 
-指令內容依據 [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) v1.1.13 的原始碼整理（2026-12）。啟動器更新後，可在主控台輸入 `help` 確認。
+指令內容依據 [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) v1.1.13 的原始碼整理（2026-12），並依實際使用修正。目前映像檔裡的啟動器是 v1.1.11，如有差異，可在主控台輸入 `help` 確認。
 
 ## 目錄
 
@@ -59,7 +59,7 @@ kick "Some Player"
 | `whitelist enable` | 開啟白名單 |
 | `whitelist disable` | 關閉白名單 |
 | `whitelist status` | 查詢白名單狀態 |
-| `shutdown` | 關閉伺服器 |
+| `shutdown` | 存檔並關閉遊戲伺服器，容器不一定會自動重啟 |
 | `restart` | 尚未實作，沒有作用 |
 
 `<>` 是必填，`[]` 是選填。`<玩家>` 可以填名稱或 GUID。
@@ -83,12 +83,12 @@ info
 | Whitelist | 白名單是否開啟 |
 | Creative Mode | 是否為創造模式 |
 | Save Game | 使用中的存檔 |
-| Players | 線上人數與上限 |
-| Average FPS | 伺服器平均 tick，預設上限 30 |
+| Players | 人數與上限。這個數字不準，沒有人在線時也可能顯示 `4/8`，要看線上玩家請用 `list` |
+| Average FPS | 伺服器平均 tick，有人在線時上限 30，沒人時約 3 |
 
 剛啟動時可能顯示 `Server information not available right now`，等幾秒再試。
 
-**Average FPS 明顯低於 30**，代表伺服器處理不過來，玩家會感到延遲。常見原因是記憶體不足或地形改動太多。
+**有人在線時 Average FPS 明顯低於 30**，代表伺服器處理不過來，玩家會感到延遲。常見原因是記憶體不足或地形改動太多。
 
 ### `list`
 
@@ -126,6 +126,10 @@ savegame save BEFORE_UPDATE
 
 伺服器預設每 15 分鐘自動存檔，間隔可在 `AstroServerSettings.ini` 的 `AutoSaveGameInterval` 調整，單位為秒。
 
+**每個存檔名稱只會保留最新的一個檔案。** 檔名後面的時間是最後存檔時間（UTC），每次存檔都會取代舊檔。載入舊存檔後繼續玩，也會蓋掉它。要保留某個時間點，請複製整個 `saved/`。
+
+伺服器另外會每 2 小時備份到 `saved/Backup/SaveGames/`（`BackupSaveGamesInterval`），但同樣只留最新一份，不能取代手動備份。
+
 ### `savegame list`
 
 ```text
@@ -145,6 +149,9 @@ savegame load SAVE_2
 - 名稱必須是 `savegame list` 裡有的。
 - 不能載入目前正在使用的存檔。
 - 切換前先 `savegame save`，避免遺失目前存檔的進度。
+- 存檔名稱請用英文、數字和底線。中文名稱會顯示成 `??????`，不方便下指令。
+
+切換會重新載入世界。如果要載入的存檔裡有人在窄地道等放不下角色的地方，他登入後會出現在太空站，見 [登入後出現在太空站](LOGIN_SPAWN.md)。
 
 ### `savegame new`
 
@@ -157,7 +164,7 @@ savegame new
 改用以下任一種方式開新存檔：
 
 - 擁有者進遊戲，到 Server admin > Manage game session > Start a new game。
-- 停止伺服器，把 `AstroServerSettings.ini` 的 `ActiveSaveFileDescriptiveName` 改成新的名稱再啟動。這個方法我還沒實際驗證，改之前先備份。
+- 停止伺服器，把 `AstroServerSettings.ini` 的 `ActiveSaveFileDescriptiveName` 改成新的名稱再啟動。用來切換到**已經存在**的存檔時確認有效，用來開新存檔則還沒驗證，改之前先備份。
 
 ## 玩家管理
 
@@ -226,9 +233,24 @@ savegame save
 shutdown
 ```
 
-讓伺服器自行關閉，比 `docker compose stop` 的強制結束安全。仍建議先手動存檔，因為我無法確認伺服器關閉時一定會存檔。
+讓遊戲伺服器自行關閉，比 `docker compose stop` 的強制結束安全。**關閉時會自動存檔**，已從存檔時間確認過。重要進度仍建議先手動存一次。
 
-因為 `compose.yml` 設定了 `restart: unless-stopped`，**伺服器關閉後容器會自動重新啟動**，啟動時也會檢查遊戲更新。所以 `shutdown` 的實際效果是**重啟**。這是依設定推論的，第一次使用時請看 log 確認。
+**容器不一定會自動重新啟動。** 雖然 `compose.yml` 設定了 `restart: unless-stopped`，但啟動器有時會停在 `Goodbye!` 沒有退出，容器就一直維持執行中，遊戲卻已經關閉。
+
+要重啟的話，在 log 看到下面兩行後：
+
+```text
+Dedicated Server shut down gracefully
+Goodbye!
+```
+
+如果幾秒內沒有開始重新啟動，就執行：
+
+```bash
+docker compose restart
+```
+
+這時遊戲已經存檔並關閉，重啟容器不會影響存檔。啟動時會檢查遊戲更新。
 
 要完全停止的話，接著執行：
 
@@ -238,7 +260,7 @@ docker compose stop
 
 ### `restart`
 
-尚未實作，輸入後只會顯示警告。要重啟請用上面的 `shutdown`。
+尚未實作，輸入後只會顯示警告。要重啟請用上面的 `shutdown`，必要時再執行 `docker compose restart`。
 
 ## Docker 操作
 
@@ -258,15 +280,13 @@ docker compose stop
 
 `docker stats` 的 CPU% 以單一執行緒為 100%。長時間卡在 100% 左右，可能是伺服器單核到頂。
 
-伺服器本身的 log 位於 `saved/Logs/`：
-
-```bash
-sudo sh -c 'tail -F saved/Logs/*.log'
-```
+伺服器本身不會輸出 log，`saved/Logs/` 是空的。能看的只有啟動器的紀錄，也就是 `docker compose logs` 的內容。
 
 ## 常見操作流程
 
 ### 每日關機或維護
+
+先請大家在地面空曠處離線，避免下次登入時[出現在太空站](LOGIN_SPAWN.md)。
 
 ```text
 docker attach astroneer
@@ -281,7 +301,7 @@ docker compose stop
 
 ### 遊戲改版
 
-1. 請所有玩家下線。
+1. 請所有玩家在地面空曠處下線。
 2. 主控台輸入 `savegame save BEFORE_UPDATE`，保留改版前的存檔。
 3. 停止並備份：
 
@@ -326,6 +346,6 @@ savegame load SAVE_2
 | 伺服器設定 | `saved/Config/WindowsServer/AstroServerSettings.ini` | 名稱、密碼、擁有者、存檔、自動存檔間隔 |
 | 引擎設定 | `saved/Config/WindowsServer/Engine.ini` | port |
 | 存檔 | `saved/SaveGames/` | `.savegame` 檔案 |
-| 伺服器 log | `saved/Logs/` | 伺服器本身的紀錄 |
+| 自動備份 | `saved/Backup/SaveGames/` | 每 2 小時更新，每個存檔只留一份 |
 
-修改設定檔前要先存檔並停止伺服器，伺服器執行中的修改會被蓋掉。這些檔案由容器建立，編輯時需要 `sudo`。
+修改設定檔前要先存檔並停止伺服器，伺服器執行中的修改會被蓋掉。由容器建立的檔案（例如存檔）要用 `sudo` 才能修改。

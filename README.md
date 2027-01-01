@@ -21,7 +21,7 @@
 
 **停止或重啟前一定要先手動存檔。** 原因見[存檔與停止](#存檔與停止)。
 
-完整的主控台指令與操作流程見 [COMMANDS.md](COMMANDS.md)。
+完整的主控台指令與操作流程見 [COMMANDS.md](COMMANDS.md)。登入後出現在太空站的原因與處理見 [LOGIN_SPAWN.md](LOGIN_SPAWN.md)。
 
 ## 需求
 
@@ -36,6 +36,8 @@
 | `compose.yml` | 容器設定 |
 | `AstroServerSettings.example.ini` | 伺服器設定範本 |
 | `saved/` | 存檔與實際設定，不進版控 |
+| `COMMANDS.md` | 主控台指令與操作流程 |
+| `LOGIN_SPAWN.md` | 登入後出現在太空站的原因與處理 |
 
 `saved/Config/WindowsServer/AstroServerSettings.ini` 含有伺服器密碼、遠端管理密碼和公開 IP，不要 commit。
 
@@ -99,7 +101,7 @@ docker compose logs -f
 
 ## 存檔與停止
 
-伺服器每 15 分鐘自動存檔。這個容器不會處理 Docker 的停止訊號，`docker compose stop` 會在 10 秒後強制關閉它，而且不會存檔，所以要先手動存：
+伺服器每 15 分鐘自動存檔，每個存檔名稱只保留最新的一份。這個容器不會處理 Docker 的停止訊號，`docker compose stop` 會在 10 秒後強制關閉它，而且不會存檔，所以要先手動存：
 
 1. 執行 `docker attach astroneer`
 2. 輸入 `savegame save`，看到 `Saving the game...` 後等幾秒
@@ -223,6 +225,10 @@ $u.Connect("<公開IP>", 7777)
 ### 用網域或區網 IP 連不到
 
 這是遊戲的限制。伺服器以 `公開IP:port` 向官方服務註冊，玩家也必須用相同的位址才找得到。
+
+### 登入後出現在太空站
+
+存檔沒有壞，是伺服器在離線位置附近找不到能放人的地方。先不要換存檔，處理方式見 [LOGIN_SPAWN.md](LOGIN_SPAWN.md)。
 
 ## 參考資料
 
